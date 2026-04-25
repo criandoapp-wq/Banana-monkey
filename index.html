@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monkey Adventure 4D PRO+</title>
+
+<style>
+:root{
+--primary:#000080;
+}
+
+body{
+margin:0;
+background:#000;
+overflow:hidden;
+font-family:sans-serif;
+}
+
+/* CARROSSEL */
+#ad-container{
+height:60px;
+display:flex;
+justify-content:center;
+align-items:center;
+background:#8b5a2b;
+overflow:hidden;
+position:relative;
+}
+
+.ad{
+position:absolute;
+padding:10px 20px;
+border-radius:20px;
+font-weight:bold;
+transition:opacity .5s;
+opacity:0;
+text-decoration:none;
+}
+
+.active{opacity:1;}
+
+.tiktok{background:#000;color:#fff;}
+.mercado{background:#ffe600;color:#000;}
+.ton{background:#ffffff;color:#00a859;}
+
+/* GAME */
+#game{
+width:100vw;
+height:calc(100vh - 60px);
+perspective:1200px;
+background:linear-gradient(#2190b9,#00ff7f);
+position:relative;
+overflow:hidden;
+}
+
+/* WORLD */
+#world{
+position:absolute;
+width:100%;
+height:100%;
+transform-style:preserve-3d;
+transition:transform .6s;
+}
+
+/* ESTRADA */
+.road{
+position:absolute;
+bottom:0;
+width:100%;
+height:120px;
+background:linear-gradient(#8b5a2b,#5a3e1b);
+}
+
+/* DEGRAUS */
+.step{
+position:absolute;
+width:160px;
+height:50px;
+background:#8d6e63;
+left:50%;
+margin-left:-80px;
+border-radius:15px;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+/* BANANA */
+.banana{
+font-size:22px;
+animation:float 2s infinite;
+}
+
+@keyframes float{
+0%,100%{transform:translateY(0);}
+50%{transform:translateY(-10px);}
+}
+
+/* BANANEIRA */
+.tree{
+font-size:40px;
+}
+
+/* PLAYER */
+#player{
+position:absolute;
+left:50%;
+margin-left:-25px;
+bottom:120px;
+font-size:40px;
+transition:.3s;
+}
+
+/* HUD */
+#hud{
+position:absolute;
+top:10px;
+width:100%;
+display:flex;
+justify-content:space-around;
+color:#fff;
+}
+
+/* BOTÕES */
+#nextBtn{
+position:absolute;
+bottom:40%;
+left:50%;
+transform:translateX(-50%);
+background:var(--primary);
+color:#fff;
+padding:15px 30px;
+border-radius:30px;
+display:none;
+cursor:pointer;
+}
+
+#gameOverBtn{
+position:absolute;
+bottom:40%;
+left:50%;
+transform:translateX(-50%);
+font-size:40px;
+color:red;
+display:none;
+cursor:pointer;
+}
+
+/* POPUP */
+#popup{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,.8);
+display:flex;
+justify-content:center;
+align-items:center;
+z-index:999;
+}
+
+.box{
+background:#2e5;
+padding:30px;
+border-radius:20px;
+text-align:center;
+}
+
+/* BOTÃO MODERNO */
+.popup-btn{
+background:linear-gradient(45deg,#000080,#1e90ff);
+color:#fff;
+padding:14px 30px;
+border-radius:30px;
+text-decoration:none;
+display:inline-block;
+font-weight:bold;
+margin-top:10px;
+box-shadow:0 10px 25px rgba(0,0,0,0.3);
+transition:.3s;
+}
+
+.popup-btn:hover{
+transform:scale(1.08);
+box-shadow:0 15px 35px rgba(0,0,0,0.5);
+}
+</style>
+</head>
+
+<body onclick="action(event)">
+
+<!-- CARROSSEL -->
+<div id="ad-container">
+<a class="ad tiktok active" href="https://vt.tiktok.com/ZS9NkbfKDPhbw-AyMQH/”" target="_blank">🛍️ TikTok Shop</a>
+<a class="ad mercado" href="https://meli.la/1gjezpb" target="_blank">🤝 Mercado Livre</a>
+<a class="ad ton" href="https://ton.com.br/catalogo/?referrer=DD17C533-89BA-4BF9-86BC-9BC1968E0F0E&userAnticipation=0&utm_medium=invite_share&utm_source=revendedor" target="_blank">💚 Ton Stone</a>
+</div>
+
+<div id="game">
+
+<div id="hud">
+<div>Fase: <span id="level">1</span></div>
+<div>Pontos: <span id="score">0</span></div>
+<div id="lives"></div>
+</div>
+
+<div id="world">
+<div class="road"></div>
+<div id="steps"></div>
+<div id="player">🐒</div>
+</div>
+
+<div id="nextBtn" onclick="nextLevel()">⏩PRÓXIMA FASE⏩ </div>
+<div id="gameOverBtn" onclick="restart()">🔁 GAME OVER</div>
+
+</div>
+
+<!-- POPUP -->
+<div id="popup">
+<div class="box">
+<h2>🍌 Apoie o Projeto</h2>
+<a href="https://mpago.la/2JiKXDy" target="_blank" class="popup-btn">
+🤝 MERCADO PAGO
+</a>
+<p id="timer">5</p>
+</div>
+</div>
+
+<script>
+
+let state={level:1,score:0,lives:5,step:0};
+
+/* CARROSSEL */
+let ads=document.querySelectorAll('.ad');
+let i=0;
+setInterval(()=>{
+ads.forEach(a=>a.classList.remove('active'));
+i=(i+1)%ads.length;
+ads[i].classList.add('active');
+},3000);
+
+/* POPUP CORRIGIDO */
+let t=5;
+const timerEl=document.getElementById("timer");
+const popupEl=document.getElementById("popup");
+
+const popupTimer=setInterval(()=>{
+t--;
+timerEl.innerText=t;
+
+if(t<=0){
+popupEl.style.display='none';
+clearInterval(popupTimer);
+}
+},1000);
+
+/* LEVEL */
+function createLevel(){
+steps.innerHTML='';
+let val=1;
+
+for(let i=0;i<10;i++){
+let s=document.createElement('div');
+s.className='step';
+s.style.bottom=(120+i*100)+'px';
+
+let b=document.createElement('div');
+b.className='banana';
+b.innerText='🍌';
+b.dataset.value=val++;
+
+s.appendChild(b);
+steps.appendChild(s);
+}
+
+/* BANANEIRA */
+let tree=document.createElement('div');
+tree.className='tree';
+tree.innerText='🌴';
+tree.style.position='absolute';
+tree.style.bottom=(120+10*100)+'px';
+tree.style.left='50%';
+tree.style.transform='translateX(-50%)';
+
+steps.appendChild(tree);
+}
+
+/* AÇÃO */
+function action(e){
+
+if(e.target.id==="game"){
+loseLife();
+return;
+}
+
+state.step++;
+
+player.style.bottom=(120+state.step*100)+'px';
+world.style.transform=`translateY(${state.step*100}px)`;
+
+let stepEl=document.querySelectorAll('.step')[state.step-1];
+if(stepEl){
+let item=stepEl.querySelector('.banana');
+if(item){
+state.score+=parseInt(item.dataset.value);
+item.remove();
+}
+}
+
+updateHUD();
+
+if(state.step>=10){
+nextBtn.style.display='block';
+}
+}
+
+/* VIDA */
+function loseLife(){
+state.lives--;
+state.step=0;
+
+player.style.bottom='120px';
+world.style.transform='translateY(0)';
+
+if(state.lives<=0){
+gameOverBtn.style.display='block';
+}
+
+updateHUD();
+}
+
+/* HUD */
+function updateHUD(){
+level.innerText=state.level;
+score.innerText=state.score;
+
+lives.innerHTML='';
+for(let i=0;i<state.lives;i++){
+lives.innerHTML+='❤️';
+}
+}
+
+/* NEXT */
+function nextLevel(){
+state.level++;
+state.step=0;
+state.score=0;
+
+nextBtn.style.display='none';
+
+player.style.bottom='120px';
+world.style.transform='translateY(0)';
+
+createLevel();
+updateHUD();
+}
+
+/* RESTART */
+function restart(){
+state={level:1,score:0,lives:5,step:0};
+gameOverBtn.style.display='none';
+createLevel();
+updateHUD();
+}
+
+/* INIT */
+createLevel();
+updateHUD();
+
+</script>
+
+</body>
+</html>
